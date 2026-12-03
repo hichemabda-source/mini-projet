@@ -81,27 +81,36 @@ void supprimerParcelle(Parcelle **teteP, Capteur **teteC)
     int id;
     printf("Donner l'identifiant de la parcelle a supprimer : ");
     scanf("%d", &id);
-
-    Parcelle *curr = *teteP, *prec = NULL;
-    while (curr != NULL && curr->id_parcelle != id)
-    {
-        prec = curr;
-        curr = curr->suivant;
-    }
-
-    if (curr == NULL)
+    if (rechercherParcelleParID(*teteP, id) == NULL)
     {
         printf(ROUGE "Parcelle introuvable.\n" RESET);
         return;
     }
+    Parcelle *precedent = NULL;
+    Parcelle *courant = *teteP;
 
-    if (prec == NULL)
-        *teteP = curr->suivant;
-    else
-        prec->suivant = curr->suivant;
-    free(curr);
+    while (courant != NULL)
+    {
+        if (courant->id_parcelle == id)
+        {
+            if (precedent == NULL)
+            {
+                *teteP = courant->suivant;
+            }
+            else
+            {
+                precedent->suivant = courant->suivant;
+            }
 
-    /* Suppression en cascade des capteurs associes */
+            free(courant);
+            break;
+        }
+        else
+        {
+            precedent = courant;
+        }
+        courant = courant->suivant;
+    }
     Capteur *c = *teteC, *precC = NULL;
     while (c != NULL)
     {
@@ -122,9 +131,8 @@ void supprimerParcelle(Parcelle **teteP, Capteur **teteC)
         }
     }
 
-    printf(VERT "Parcelle et ses capteurs associes supprimes.\n" RESET);
+    printf(VERT "Parcelle et ses capteurs associes supprimes avec succes.\n" RESET);
 }
-
 void afficherParcelles(Parcelle *teteP, Capteur *teteC)
 {
     if (teteP == NULL)
@@ -237,25 +245,38 @@ void supprimerCapteur(Capteur **teteC)
     printf("Donner ID du capteur a supprimer : ");
     scanf("%d", &id);
 
-    Capteur *curr = *teteC, *prec = NULL;
-    while (curr != NULL && curr->id_capteur != id)
-    {
-        prec = curr;
-        curr = curr->suivant;
-    }
-
-    if (curr == NULL)
+    if (rechercherCapteurPtrParID(*teteC, id) == NULL)
     {
         printf(ROUGE "Ce capteur n'existe pas.\n" RESET);
         return;
     }
+    Capteur *precedent = NULL;
+    Capteur *courant = *teteC;
 
-    if (prec == NULL)
-        *teteC = curr->suivant;
-    else
-        prec->suivant = curr->suivant;
+    while (courant != NULL)
+    {
+        if (courant->id_capteur == id)
+        {
+            if (precedent == NULL)//cas special: si elle est la premier capteur dans la liste
+            {
+                *teteC = courant->suivant;
+            }
+            else
+            {
+                precedent->suivant = courant->suivant;
+            }
 
-    free(curr);
+            free(courant); 
+            break;
+        }
+        else
+        {
+            precedent = courant;
+        }
+
+        courant = courant->suivant;
+    }
+
     printf(VERT "Capteur supprime avec succes.\n" RESET);
 }
 
@@ -442,7 +463,7 @@ void consulterHistorique(Historique *teteR)
 {
     if (teteR == NULL)
     {
-        printf(JAUNE "Aucun releve dans l'historique.\n" RESET);s
+        printf(JAUNE "Aucun releve dans l'historique.\n" RESET);
         return;
     }
 
