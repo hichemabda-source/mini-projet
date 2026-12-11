@@ -1,6 +1,5 @@
 #include "irrigation.h"
 
-/* ==================== OUTILS DE RECHERCHE ==================== */
 Parcelle* rechercherParcelleParID(Parcelle *tete, int id)
 {
     while (tete != NULL)
@@ -23,7 +22,6 @@ Capteur* rechercherCapteurPtrParID(Capteur *tete, int id)
     return NULL;
 }
 
-/* ==================== 1. GESTION DES PARCELLES ==================== */
 void ajouterParcelle(Parcelle **tete)
 {
     int id;
@@ -167,7 +165,6 @@ void afficherParcelles(Parcelle *teteP, Capteur *teteC)
     }
 }
 
-/* ==================== 2. GESTION DES CAPTEURS ==================== */
 void ajouterCapteur(Capteur **teteC, Parcelle *teteP)
 {
     int id, idP;
@@ -257,7 +254,7 @@ void supprimerCapteur(Capteur **teteC)
     {
         if (courant->id_capteur == id)
         {
-            if (precedent == NULL)//cas special: si elle est la premier capteur dans la liste
+            if (precedent == NULL)
             {
                 *teteC = courant->suivant;
             }
@@ -266,7 +263,7 @@ void supprimerCapteur(Capteur **teteC)
                 precedent->suivant = courant->suivant;
             }
 
-            free(courant); 
+            free(courant);
             break;
         }
         else
@@ -323,7 +320,6 @@ void afficherCapteurs(Capteur *teteC)
         printf(JAUNE "Aucun capteur trouve.\n" RESET);
 }
 
-/* ==================== 3. RELEVES ET SIMULATION ==================== */
 void enregistrerReleve(int id_capteur, float humidite, Historique **teteR)
 {
     Historique *nouv = (Historique*)malloc(sizeof(Historique));
@@ -349,7 +345,6 @@ void enregistrerReleve(int id_capteur, float humidite, Historique **teteR)
             instant.tm_mday, instant.tm_mon + 1, instant.tm_year + 1900,
             instant.tm_hour, instant.tm_min, instant.tm_sec);
 
-    /* Insertion en tete : le plus recent est toujours en premier */
     nouv->suivant = *teteR;
     *teteR = nouv;
 }
@@ -439,7 +434,6 @@ void afficherDernierEtat(Capteur *teteC, Historique *teteR)
     {
         Historique *r = teteR;
         int trouve = 0;
-        /* Comme les releves sont inseres en tete, le 1er rencontre est le dernier enregistre */
         while (r != NULL)
         {
             if (r->id_capteur == c->id_capteur)
@@ -458,7 +452,6 @@ void afficherDernierEtat(Capteur *teteC, Historique *teteR)
     }
 }
 
-/* ==================== 4. STATISTIQUES ET HISTORIQUE ==================== */
 void consulterHistorique(Historique *teteR)
 {
     if (teteR == NULL)
@@ -501,63 +494,27 @@ void consulterHistorique(Historique *teteR)
     if (trouves == 0)
         printf(JAUNE "Aucun releve trouve sur cette periode.\n" RESET);
 }
-
-/* Statistiques : Global, par Capteur ou par Parcelle */
-void statistiquesAvancees(Parcelle *teteP, Capteur *teteC, Historique *teteR)
-{
-    if (teteR == NULL)
-    {
+void statistiquesParCapteur(Capteur *teteC, Historique *teteR) {
+    if (teteR == NULL) {
         printf(JAUNE "Aucun releve disponible !\n" RESET);
         return;
     }
 
-    int mode, idCible = -1;
-    printf("\n1. Statistiques globales\n");
-    printf("2. Statistiques par capteur\n");
-    printf("3. Statistiques par parcelle\n");
-    printf("Votre choix : ");
-    scanf("%d", &mode);
+    int idC;
+    printf("Donner l'ID du capteur : ");
+    scanf("%d", &idC);
 
-    if (mode == 2)
-    {
-        printf("Donner ID capteur : ");
-        scanf("%d", &idCible);
-    }
-    else if (mode == 3)
-    {
-        printf("Donner ID parcelle : ");
-        scanf("%d", &idCible);
-    }
-    else if (mode != 1)
-    {
-        printf(ROUGE "Choix invalide.\n" RESET);
+    if (rechercherCapteurPtrParID(teteC, idC) == NULL) {
+        printf(ROUGE "Capteur introuvable !\n" RESET);
         return;
     }
 
-    float somme = 0, min = 101.0f, max = -1.0f;
+    float somme = 0.0f, min = 101.0f, max = -1.0f;
     int count = 0;
-
     Historique *r = teteR;
-    while (r != NULL)
-    {
-        int inclure = 0;
-        if (mode == 1)
-        {
-            inclure = 1;
-        }
-        else if (mode == 2 && r->id_capteur == idCible)
-        {
-            inclure = 1;
-        }
-        else if (mode == 3)
-        {
-            Capteur *c = rechercherCapteurPtrParID(teteC, r->id_capteur);
-            if (c != NULL && c->id_parcelle == idCible)
-                inclure = 1;
-        }
 
-        if (inclure)
-        {
+    while (r != NULL) {
+        if (r->id_capteur == idC) {
             somme += r->val_hum;
             if (r->val_hum < min) min = r->val_hum;
             if (r->val_hum > max) max = r->val_hum;
@@ -566,16 +523,84 @@ void statistiquesAvancees(Parcelle *teteP, Capteur *teteC, Historique *teteR)
         r = r->suivant;
     }
 
-    if (count == 0)
-    {
-        printf(JAUNE "Aucun releve correspondant trouve.\n" RESET);
+    if (count == 0) {
+        printf(JAUNE "Aucun releve enregistre pour le capteur %d.\n" RESET, idC);
         return;
     }
 
-    printf(BLEU "\n--- Resultats (%d releves) ---\n" RESET, count);
+    printf(BLEU "\n--- Statistiques Capteur #%d (%d releves) ---\n" RESET, idC, count);
     printf("Moyenne : %.2f %%\n", somme / count);
     printf("Minimum : %.2f %%\n", min);
     printf("Maximum : %.2f %%\n", max);
+}
+void statistiquesParParcelle(Parcelle *teteP, Capteur *teteC, Historique *teteR) {
+    if (teteR == NULL) {
+        printf(JAUNE "Aucun releve disponible !\n" RESET);
+        return;
+    }
+
+    int idP;
+    printf("Donner l'ID de la parcelle : ");
+    scanf("%d", &idP);
+
+    Parcelle *p = rechercherParcelleParID(teteP, idP);
+    if (p == NULL) {
+        printf(ROUGE "Parcelle introuvable !\n" RESET);
+        return;
+    }
+
+    float somme = 0.0f, min = 101.0f, max = -1.0f;
+    int count = 0;
+    Historique *r = teteR;
+
+    while (r != NULL) {
+        Capteur *c = rechercherCapteurPtrParID(teteC, r->id_capteur);
+        if (c != NULL && c->id_parcelle == idP) {
+            somme += r->val_hum;
+            if (r->val_hum < min) min = r->val_hum;
+            if (r->val_hum > max) max = r->val_hum;
+            count++;
+        }
+        r = r->suivant;
+    }
+
+    if (count == 0) {
+        printf(JAUNE "Aucun releve enregistre pour la parcelle %s (ID %d).\n" RESET, p->nom_parcelle, idP);
+        return;
+    }
+
+    printf(BLEU "\n--- Statistiques Parcelle %s (ID %d | %d releves) ---\n" RESET, p->nom_parcelle, idP, count);
+    printf("Moyenne : %.2f %%\n", somme / count);
+    printf("Minimum : %.2f %%\n", min);
+    printf("Maximum : %.2f %%\n", max);
+}
+
+void statistiquesAvancees(Parcelle *teteP, Capteur *teteC, Historique *teteR)
+{
+    if (teteR == NULL)
+    {
+        printf(JAUNE "Aucun releve disponible !\n" RESET);
+        return;
+    }
+
+    int choix;
+    printf("\n1. Statistiques globales\n");
+    printf("2. Statistiques par capteur\n");
+    printf("3. Statistiques par parcelle\n");
+    printf("Votre choix : ");
+    scanf("%d", choix);
+    switch (choix) {
+        case 1:
+            statistiquesParCapteur(teteC, teteR);
+            break;
+        case 2:
+            statistiquesParParcelle(teteP, teteC, teteR);
+            break;
+        default:
+            printf(ROUGE "Choix invalide !\n" RESET);
+            break;
+    }
+
 }
 
 void afficherParcellesPrioritaires(Parcelle *teteP, Capteur *teteC, Historique *teteR)
@@ -605,7 +630,7 @@ void afficherParcellesPrioritaires(Parcelle *teteP, Capteur *teteC, Historique *
                     {
                         if (r->val_hum < p->seuil_irrigation_min)
                             besoin = 1;
-                        break; /* On verifie uniquement le dernier releve du capteur */
+                        break;
                     }
                     r = r->suivant;
                 }
@@ -623,14 +648,97 @@ void afficherParcellesPrioritaires(Parcelle *teteP, Capteur *teteC, Historique *
         p = p->suivant;
     }
 
-    if (!prioritaire)
+    if (prioritaire==0)
         printf(VERT "Aucune parcelle prioritaire.\n" RESET);
 }
 
-void trierReleves(Historique **teteR)
-{
-    if (*teteR == NULL || (*teteR)->suivant == NULL)
-    {
+void echangerReleves(Historique *a, Historique *b) {
+    int tmpIdR = a->id_releve;
+    int tmpIdC = a->id_capteur;
+    float tmpHum = a->val_hum;
+    char tmpDate[25];
+    strcpy(tmpDate, a->date_hr);
+
+    a->id_releve = b->id_releve;
+    a->id_capteur = b->id_capteur;
+    a->val_hum = b->val_hum;
+    strcpy(a->date_hr, b->date_hr);
+
+    b->id_releve = tmpIdR;
+    b->id_capteur = tmpIdC;
+    b->val_hum = tmpHum;
+    strcpy(b->date_hr, tmpDate);
+}
+
+long long dateEnTimestamp(const char *date_hr) {
+    int j, m, a, h, min, s;
+    sscanf(date_hr, "%d/%d/%d %d:%d:%d", &j, &m, &a, &h, &min, &s);
+    return (long long)a * 10000000000LL + m * 100000000LL + j * 1000000LL + h * 10000 + min * 100 + s;
+}
+
+void trierRelevesParDate(Historique *teteR) {
+    if (teteR == NULL || teteR->suivant == NULL) return;
+    int permute;
+    Historique *ptr;
+    Historique *dernier = NULL;
+
+    do {
+        permute = 0;
+        ptr = teteR;
+        while (ptr->suivant != dernier) {
+            if (dateEnTimestamp(ptr->date_hr) > dateEnTimestamp(ptr->suivant->date_hr)) {
+                echangerReleves(ptr, ptr->suivant);
+                permute = 1;
+            }
+            ptr = ptr->suivant;
+        }
+        dernier = ptr;
+    } while (permute);
+}
+
+void trierRelevesParTauxCroissant(Historique *teteR) {
+    if (teteR == NULL || teteR->suivant == NULL) return;
+    int permute;
+    Historique *ptr;
+    Historique *dernier = NULL;
+
+    do {
+        permute = 0;
+        ptr = teteR;
+        while (ptr->suivant != dernier) {
+            if (ptr->val_hum > ptr->suivant->val_hum) {
+                echangerReleves(ptr, ptr->suivant);
+                permute = 1;
+            }
+            ptr = ptr->suivant;
+        }
+        dernier = ptr;
+    } while (permute);
+}
+
+void trierRelevesParTauxDecroissant(Historique *teteR) {
+    if (teteR == NULL || teteR->suivant == NULL) return;
+    int permute;
+    Historique *ptr;
+    Historique *dernier = NULL;
+
+    do {
+        permute = 0;
+        ptr = teteR;
+        while (ptr->suivant != dernier) {
+               if (dateEnTimestamp(ptr->date_hr) < dateEnTimestamp(ptr->suivant->date_hr)) */
+            if (ptr->val_hum < ptr->suivant->val_hum) {
+                echangerReleves(ptr, ptr->suivant);
+                permute = 1;
+            }
+            ptr = ptr->suivant;
+        }
+        dernier = ptr;
+    } while (permute);
+}
+
+void trierReleves(Historique **teteR) {
+    if (*teteR == NULL || (*teteR)->suivant == NULL) {
         printf(JAUNE "Pas assez de releves pour trier.\n" RESET);
         return;
     }
@@ -643,93 +751,28 @@ void trierReleves(Historique **teteR)
     printf("Votre choix : ");
     scanf("%d", &choix);
 
-    if (choix < 1 || choix > 3)
-    {
-        printf(ROUGE "Choix invalide !\n" RESET);
-        return;
+    switch (choix) {
+        case 1:
+            trierRelevesParDate(*teteR);
+            break;
+        case 2:
+            trierRelevesParTauxCroissant(*teteR);
+            break;
+        case 3:
+            trierRelevesParTauxDecroissant(*teteR);
+            break;
+        default:
+            printf(ROUGE "Choix invalide !\n" RESET);
+            return;
     }
 
-    int permute;
-    Historique *ptr;
-    Historique *dernier = NULL;
-
-    do
-    {
-        permute = 0;
-        ptr = *teteR;
-
-        while (ptr->suivant != dernier)
-        {
-            int echanger = 0;
-            if (choix == 1)
-            {
-                int j1, m1, a1, h1, min1, s1;
-                int j2, m2, a2, h2, min2, s2;
-                sscanf(ptr->date_hr, "%d/%d/%d %d:%d:%d", &j1, &m1, &a1, &h1, &min1, &s1);
-                sscanf(ptr->suivant->date_hr, "%d/%d/%d %d:%d:%d", &j2, &m2, &a2, &h2, &min2, &s2);
-                long long t1 = (long long)a1 * 10000000000LL + m1 * 100000000LL + j1 * 1000000LL + h1 * 10000 + min1 * 100 + s1;
-                long long t2 = (long long)a2 * 10000000000LL + m2 * 100000000LL + j2 * 1000000LL + h2 * 10000 + min2 * 100 + s2;
-                if (t1 > t2) echanger = 1;
-            }
-            else if (choix == 2 && ptr->val_hum > ptr->suivant->val_hum)
-            {
-                echanger = 1;
-            }
-            else if (choix == 3 && ptr->val_hum < ptr->suivant->val_hum)
-            {
-                echanger = 1;
-            }
-
-            if (echanger)
-            {
-                /* Echange des donnees des noeuds */
-                int tmpIdR = ptr->id_releve;
-                int tmpIdC = ptr->id_capteur;
-                float tmpHum = ptr->val_hum;
-                char tmpDate[25];
-                strcpy(tmpDate, ptr->date_hr);
-
-                ptr->id_releve = ptr->suivant->id_releve;
-                ptr->id_capteur = ptr->suivant->id_capteur;
-                ptr->val_hum = ptr->suivant->val_hum;
-                strcpy(ptr->date_hr, ptr->suivant->date_hr);
-
-                ptr->suivant->id_releve = tmpIdR;
-                ptr->suivant->id_capteur = tmpIdC;
-                ptr->suivant->val_hum = tmpHum;
-                strcpy(ptr->suivant->date_hr, tmpDate);
-
-                permute = 1;
-            }
-            ptr = ptr->suivant;
-        }
-        dernier = ptr;
-    } while (permute);
-
     Historique *r = *teteR;
-    while (r != NULL)
-    {
+    while (r != NULL) {
         printf("ID : %d | Capteur : %d | Humidite : %.2f %% | Date : %s\n",
                r->id_releve, r->id_capteur, r->val_hum, r->date_hr);
         r = r->suivant;
     }
 }
-
-void rechercherCapteurParID(int id, Capteur *teteC)
-{
-    Capteur *c = rechercherCapteurPtrParID(teteC, id);
-    if (c != NULL)
-    {
-        printf(VERT "\nCapteur trouve !\n" RESET);
-        printf("ID : %d | Parcelle : %d | GPS : (%.6f, %.6f) | Etat : %d\n",
-               c->id_capteur, c->id_parcelle, c->latitude, c->longitude, c->etat);
-    }
-    else
-    {
-        printf(ROUGE "Capteur introuvable !\n" RESET);
-    }
-}
-
 void rechercherCapteurParCoordonnees(float longitude, float latitude, Capteur *teteC)
 {
     while (teteC != NULL)
@@ -746,7 +789,6 @@ void rechercherCapteurParCoordonnees(float longitude, float latitude, Capteur *t
     printf(ROUGE "Capteur introuvable !\n" RESET);
 }
 
-/* ==================== PERSISTANCE FICHIERS (.txt) & MEMOIRE ==================== */
 void chargerDonnees(Parcelle **teteP, Capteur **teteC, Historique **teteR)
 {
     FILE *fp = fopen("parcelles.txt", "r");
